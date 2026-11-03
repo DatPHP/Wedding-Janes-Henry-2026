@@ -51,7 +51,7 @@ const DEFAULT_MEMORIES: GalleryImage[] = [
 const WEDDING_DATE = new Date("2026-11-28T00:00:00");        // Ngày hỷ sự (Lễ Vu Quy)
 const DAYS_BEFORE_UNLOCK = 3;                                 // Mở khóa trước hỷ sự 3 ngày
 const ALBUM_UNLOCK_DATE = new Date(WEDDING_DATE.getTime() - DAYS_BEFORE_UNLOCK * 24 * 60 * 60 * 1000); // 25/11/2026
-const MAX_PREVIEW = 16;                                       // Số ảnh tối đa khi album chưa mở
+const MAX_PREVIEW = 17;                                       // Số ảnh tối đa khi album chưa mở
 
 /** Kiểm tra album đã mở khóa chưa (client-side, tính theo giờ Việt Nam UTC+7) */
 function isAlbumUnlocked(): boolean {
@@ -115,8 +115,8 @@ function getHeartSlots(count: number): HeartSlot[] {
             { row: 4, col: 4, isTip: true },
         ];
     }
-    // 16 ảnh
-    if (count === 16) {
+    // 17 ảnh
+    if (count === 17) {
         return [
             { row: 1, col: 2 }, { row: 1, col: 3 }, { row: 1, col: 5 }, { row: 1, col: 6 },
             { row: 2, col: 1 }, { row: 2, col: 2 }, { row: 2, col: 3 }, { row: 2, col: 4, isCenter: true }, { row: 2, col: 5 }, { row: 2, col: 6 }, { row: 2, col: 7 },
@@ -277,7 +277,7 @@ export default function Gallery() {
                                 }`}
                                 aria-label="Xem theo đội hình Trái Tim"
                             >
-                                <Heart size={16} className={viewMode === "heart" ? "fill-white" : ""} />
+                                <Heart size={17} className={viewMode === "heart" ? "fill-white" : ""} />
                                 <span>Đội Hình Trái Tim</span>
                             </button>
                             <button
@@ -325,7 +325,7 @@ export default function Gallery() {
                                                     <p className="font-serif text-sm font-medium tracking-wide">
                                                         {img.image_name}
                                                     </p>
-                                                    <Maximize2 size={16} className="text-white/90" />
+                                                    <Maximize2 size={17} className="text-white/90" />
                                                 </div>
                                             </div>
                                         </div>
@@ -460,7 +460,7 @@ export default function Gallery() {
                             </div>
                         )}
                     </div>
-                )}\n
+                )}
                 {/* ══════════════════════════════════════════════════════════════
                     BANNER TEASER — ALBUM CHƯA MỞ KHÓA
                     Hiển thị khi album bị giới hạn VÀ còn ảnh bị ẩn
@@ -487,7 +487,7 @@ export default function Gallery() {
 
                                 {/* Countdown to unlock */}
                                 <div className="inline-flex items-center gap-2.5 bg-accent/8 border border-accent/15 rounded-full px-5 py-2.5 mb-5">
-                                    <CalendarHeart size={16} className="text-accent" />
+                                    <CalendarHeart size={17} className="text-accent" />
                                     <span className="text-sm font-medium text-accent">
                                         {daysLeft > 0
                                             ? `Còn ${daysLeft} ngày nữa`
