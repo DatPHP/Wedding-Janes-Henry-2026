@@ -13,6 +13,9 @@ import {
     X,
     Maximize2,
     Sparkles,
+    Lock,
+    CalendarHeart,
+    ImageIcon,
 } from "lucide-react";
 
 interface GalleryImage {
@@ -39,6 +42,40 @@ const DEFAULT_MEMORIES: GalleryImage[] = [
     { id: "couple-14", image_name: "Bến Đỗ Hạnh Phúc", image_url: "/images/couple-14.jpg" },
     { id: "couple-15", image_name: "Mãi Mãi Bên Nhau", image_url: "/images/couple-15.jpg" },
 ];
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CẤU HÌNH ALBUM PREVIEW & UNLOCK
+// - Trước hỷ sự 3 ngày: Hiển thị tối đa MAX_PREVIEW ảnh + teaser
+// - Từ ngày mở khóa trở đi: Hiển thị toàn bộ album
+// ═══════════════════════════════════════════════════════════════════════════
+const WEDDING_DATE = new Date("2026-11-28T00:00:00");        // Ngày hỷ sự (Lễ Vu Quy)
+const DAYS_BEFORE_UNLOCK = 3;                                 // Mở khóa trước hỷ sự 3 ngày
+const ALBUM_UNLOCK_DATE = new Date(WEDDING_DATE.getTime() - DAYS_BEFORE_UNLOCK * 24 * 60 * 60 * 1000); // 25/11/2026
+const MAX_PREVIEW = 16;                                       // Số ảnh tối đa khi album chưa mở
+
+/** Kiểm tra album đã mở khóa chưa (client-side, tính theo giờ Việt Nam UTC+7) */
+function isAlbumUnlocked(): boolean {
+    const now = new Date();
+    return now >= ALBUM_UNLOCK_DATE;
+}
+
+/** Tính số ngày còn lại cho đến khi mở khóa album */
+function getDaysUntilUnlock(): number {
+    const now = new Date();
+    const diff = ALBUM_UNLOCK_DATE.getTime() - now.getTime();
+    if (diff <= 0) return 0;
+    return Math.ceil(diff / (1000 * 60 * 60 * 24));
+}
+
+/** Format ngày mở khóa album theo tiếng Việt */
+function formatUnlockDate(): string {
+    return ALBUM_UNLOCK_DATE.toLocaleDateString("vi-VN", {
+        weekday: "long",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+    });
+}
 
 interface HeartSlot {
     row: number;
@@ -99,11 +136,13 @@ function getHeartSlots(count: number): HeartSlot[] {
 }
 
 export default function Gallery() {
-    const [images, setImages] = useState<GalleryImage[]>([]);
+    const [allImages, setAllImages] = useState<GalleryImage[]>([]);
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState<"heart" | "grid">("heart");
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const [activeSlide, setActiveSlide] = useState(0);
+    const [albumUnlocked, setAlbumUnlocked] = useState(false);
+    const [daysLeft, setDaysLeft] = useState(0);
 
     // Carousel hook for <= 10 images
     const [emblaRef, emblaApi] = useEmblaCarousel(
@@ -141,17 +180,28 @@ export default function Gallery() {
             })
             .then((data) => {
                 if (Array.isArray(data) && data.length > 0) {
-                    setImages(data);
+                    setAllImages(data);
                 } else {
-                    setImages(DEFAULT_MEMORIES);
+                    setAllImages(DEFAULT_MEMORIES);
                 }
             })
             .catch(() => {
-                setImages(DEFAULT_MEMORIES);
+                setAllImages(DEFAULT_MEMORIES);
             })
             .finally(() => {
                 setLoading(false);
             });
+    }, []);
+
+    // Kiểm tra trạng thái mở khóa album (client-side, cập nhật mỗi phút)
+    useEffect(() => {
+        const checkUnlock = () => {
+            setAlbumUnlocked(isAlbumUnlocked());
+            setDaysLeft(getDaysUntilUnlock());
+        };
+        checkUnlock();
+        const interval = setInterval(checkUnlock, 60_000); // Cập nhật mỗi 60 giây
+        return () => clearInterval(interval);
     }, []);
 
     // Điều khiển bàn phím cho Lightbox
@@ -161,10 +211,10 @@ export default function Gallery() {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") setLightboxIndex(null);
             if (e.key === "ArrowLeft") {
-                setLightboxIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : images.length - 1));
+                setLightboxIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : allImages.length - 1));
             }
             if (e.key === "ArrowRight") {
-                setLightboxIndex((prev) => (prev !== null && prev < images.length - 1 ? prev + 1 : 0));
+                setLightboxIndex((prev) => (prev !== null && prev < allImages.length - 1 ? prev + 1 : 0));
             }
         };
 
@@ -175,12 +225,19 @@ export default function Gallery() {
             window.removeEventListener("keydown", handleKeyDown);
             document.body.style.overflow = "unset";
         };
-    }, [lightboxIndex, images.length]);
+    }, [lightboxIndex, allImages.length]);
 
-    if (loading && images.length === 0) {
+    if (loading && allImages.length === 0) {
         return null;
     }
 
+    // ═══════════════════════════════════════════════════════════════════════
+    // LOGIC CẮT ALBUM:
+    // - Album chưa mở: Hiển thị tối đa 16 ảnh từ tổng kho, ẩn phần còn lại
+    // - Album đã mở: Hiển thị toàn bộ ảnh
+    // ═══════════════════════════════════════════════════════════════════════
+    const images = albumUnlocked ? allImages : allImages.slice(0, MAX_PREVIEW);
+    const hiddenCount = albumUnlocked ? 0 : Math.max(0, allImages.length - MAX_PREVIEW);
     const totalImages = images.length;
     const isSliderMode = totalImages <= 10;
     const heartSlots = getHeartSlots(totalImages);
@@ -402,6 +459,76 @@ export default function Gallery() {
                                 ))}
                             </div>
                         )}
+                    </div>
+                )}\n
+                {/* ══════════════════════════════════════════════════════════════
+                    BANNER TEASER — ALBUM CHƯA MỞ KHÓA
+                    Hiển thị khi album bị giới hạn VÀ còn ảnh bị ẩn
+                ══════════════════════════════════════════════════════════════ */}
+                {!albumUnlocked && (
+                    <div className="mt-14 md:mt-16 max-w-2xl mx-auto">
+                        <div className="relative bg-white/80 backdrop-blur-md rounded-[28px] shadow-[0_8px_35px_rgba(255,133,161,0.1)] border border-accent/15 px-8 py-10 md:px-12 md:py-12 text-center overflow-hidden group">
+                            {/* Decorative gradient corners */}
+                            <div className="absolute top-0 left-0 w-24 h-24 bg-accent-light/50 rounded-br-full opacity-60 -z-0" />
+                            <div className="absolute bottom-0 right-0 w-28 h-28 bg-[#FFEBF0]/70 rounded-tl-full opacity-60 -z-0" />
+
+                            <div className="relative z-10">
+                                {/* Lock icon with pulse */}
+                                <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-gradient-to-br from-accent/20 to-[#FFEBF0] flex items-center justify-center mx-auto mb-6 shadow-inner">
+                                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white shadow-md flex items-center justify-center">
+                                        <Lock size={20} className="text-accent" />
+                                    </div>
+                                </div>
+
+                                {/* Main teaser headline */}
+                                <h3 className="text-xl md:text-2xl font-serif text-[#3B1C2C] mb-3 leading-snug">
+                                    Album Cưới Sẽ Được Mở Trọn Vẹn
+                                </h3>
+
+                                {/* Countdown to unlock */}
+                                <div className="inline-flex items-center gap-2.5 bg-accent/8 border border-accent/15 rounded-full px-5 py-2.5 mb-5">
+                                    <CalendarHeart size={16} className="text-accent" />
+                                    <span className="text-sm font-medium text-accent">
+                                        {daysLeft > 0
+                                            ? `Còn ${daysLeft} ngày nữa`
+                                            : "Sắp mở!"
+                                        }
+                                    </span>
+                                </div>
+
+                                <p className="text-neutral-500 text-sm md:text-base leading-relaxed max-w-lg mx-auto mb-6">
+                                    Toàn bộ bộ sưu tập ảnh cưới đẹp nhất của
+                                    <span className="text-accent font-semibold"> Kiều Ngân </span>
+                                    &amp;
+                                    <span className="text-accent font-semibold"> Văn Đạt </span>
+                                    sẽ được mở trọn vẹn vào
+                                    <span className="font-semibold text-[#3B1C2C]"> {formatUnlockDate()}</span>
+                                    {" "}— trước ngày hỷ sự {DAYS_BEFORE_UNLOCK} ngày.
+                                </p>
+
+                                {hiddenCount > 0 && (
+                                    <p className="text-xs text-neutral-400 italic flex items-center justify-center gap-1.5">
+                                        <ImageIcon size={13} />
+                                        <span>
+                                            Đang hiển thị {images.length} / {allImages.length} ảnh
+                                            {" · "}Còn {hiddenCount} khoảnh khắc đang chờ bạn khám phá
+                                        </span>
+                                    </p>
+                                )}
+
+                                {/* Decorative sparkle hint */}
+                                <div className="flex justify-center gap-1 mt-5 opacity-50">
+                                    {[...Array(5)].map((_, i) => (
+                                        <Sparkles
+                                            key={i}
+                                            size={10}
+                                            className="text-[#C9A96E]"
+                                            style={{ animationDelay: `${i * 0.3}s` }}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 )}
             </div>
