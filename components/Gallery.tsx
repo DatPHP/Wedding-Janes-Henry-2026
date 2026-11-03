@@ -41,6 +41,8 @@ const DEFAULT_MEMORIES: GalleryImage[] = [
     { id: "couple-13", image_name: "Bình Minh Mới", image_url: "/images/couple-13.jpg" },
     { id: "couple-14", image_name: "Bến Đỗ Hạnh Phúc", image_url: "/images/couple-14.jpg" },
     { id: "couple-15", image_name: "Mãi Mãi Bên Nhau", image_url: "/images/couple-15.jpg" },
+    { id: "couple-88", image_name: "Nụ Cười Hạnh Phúc", image_url: "/images/couple-88.jpg" },
+    { id: "couple-16", image_name: "Hẹn Ước Trọn Đời", image_url: "/images/Janes_henry_aniversary.jpg" },
 ];
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -84,7 +86,7 @@ interface HeartSlot {
     isTip?: boolean;
 }
 
-// Ma trận tọa độ Đội Hình Trái Tim (Heart Formation) trên lưới 7 cột x 4-5 hàng
+// Ma trận tọa độ Đội Hình Trái Tim (Heart Formation) trên lưới 7 cột
 function getHeartSlots(count: number): HeartSlot[] {
     if (count <= 12) {
         return [
@@ -97,12 +99,12 @@ function getHeartSlots(count: number): HeartSlot[] {
     if (count <= 14) {
         return [
             { row: 1, col: 2 }, { row: 1, col: 3 }, { row: 1, col: 5 }, { row: 1, col: 6 },
-            { row: 2, col: 1 }, { row: 2, col: 2 }, { row: 2, col: 3 }, { row: 2, col: 4, isCenter: true }, { row: 2, col: 5 }, { row: 2, col: 6 },
+            { row: 2, col: 1 }, { row: 2, col: 2 }, { row: 2, col: 3 }, { row: 2, col: 5 }, { row: 2, col: 6 }, { row: 2, col: 7 },
             { row: 3, col: 3 }, { row: 3, col: 4 }, { row: 3, col: 5 },
             { row: 4, col: 4, isTip: true },
         ].slice(0, count);
     }
-    // Chuẩn 15 ảnh (đối xứng hoàn hảo)
+    // Chuẩn 15 ảnh (đối xứng hoàn hảo: 4 + 7 + 3 + 1 = 15)
     if (count === 15) {
         return [
             // Hàng 1: 2 đỉnh tim (2 trái, 2 phải, khe giữa)
@@ -115,8 +117,8 @@ function getHeartSlots(count: number): HeartSlot[] {
             { row: 4, col: 4, isTip: true },
         ];
     }
-    // 17 ảnh
-    if (count === 17) {
+    // 16 ảnh (4 + 7 + 4 + 1 = 16)
+    if (count === 16) {
         return [
             { row: 1, col: 2 }, { row: 1, col: 3 }, { row: 1, col: 5 }, { row: 1, col: 6 },
             { row: 2, col: 1 }, { row: 2, col: 2 }, { row: 2, col: 3 }, { row: 2, col: 4, isCenter: true }, { row: 2, col: 5 }, { row: 2, col: 6 }, { row: 2, col: 7 },
@@ -124,7 +126,20 @@ function getHeartSlots(count: number): HeartSlot[] {
             { row: 4, col: 4, isTip: true },
         ];
     }
-    // Từ 17 đến 20 ảnh
+    // Chuẩn 17 ảnh (4 + 7 + 5 + 1 = 17 ảnh đối xứng hoàn hảo, hiển thị đủ 17 ảnh)
+    if (count === 17) {
+        return [
+            // Hàng 1: 2 đỉnh tim (2 trái, 2 phải)
+            { row: 1, col: 2 }, { row: 1, col: 3 }, { row: 1, col: 5 }, { row: 1, col: 6 },
+            // Hàng 2: Thân tim mở rộng đủ 7 cột
+            { row: 2, col: 1 }, { row: 2, col: 2 }, { row: 2, col: 3 }, { row: 2, col: 4, isCenter: true }, { row: 2, col: 5 }, { row: 2, col: 6 }, { row: 2, col: 7 },
+            // Hàng 3: Thắt eo 5 ảnh liền mạch (cols 2, 3, 4, 5, 6)
+            { row: 3, col: 2 }, { row: 3, col: 3 }, { row: 3, col: 4 }, { row: 3, col: 5 }, { row: 3, col: 6 },
+            // Hàng 4: Chóp nhọn chính giữa trái tim
+            { row: 4, col: 4, isTip: true },
+        ];
+    }
+    // Từ 18 đến 20 ảnh
     const slots20: HeartSlot[] = [
         { row: 1, col: 2 }, { row: 1, col: 3 }, { row: 1, col: 5 }, { row: 1, col: 6 },
         { row: 2, col: 1 }, { row: 2, col: 2 }, { row: 2, col: 3 }, { row: 2, col: 4, isCenter: true }, { row: 2, col: 5 }, { row: 2, col: 6 }, { row: 2, col: 7 },
@@ -277,7 +292,7 @@ export default function Gallery() {
                                 }`}
                                 aria-label="Xem theo đội hình Trái Tim"
                             >
-                                <Heart size={17} className={viewMode === "heart" ? "fill-white" : ""} />
+                                <Heart size={16} className={viewMode === "heart" ? "fill-white" : ""} />
                                 <span>Đội Hình Trái Tim</span>
                             </button>
                             <button
@@ -325,7 +340,7 @@ export default function Gallery() {
                                                     <p className="font-serif text-sm font-medium tracking-wide">
                                                         {img.image_name}
                                                     </p>
-                                                    <Maximize2 size={17} className="text-white/90" />
+                                                    <Maximize2 size={16} className="text-white/90" />
                                                 </div>
                                             </div>
                                         </div>
@@ -487,7 +502,7 @@ export default function Gallery() {
 
                                 {/* Countdown to unlock */}
                                 <div className="inline-flex items-center gap-2.5 bg-accent/8 border border-accent/15 rounded-full px-5 py-2.5 mb-5">
-                                    <CalendarHeart size={17} className="text-accent" />
+                                    <CalendarHeart size={16} className="text-accent" />
                                     <span className="text-sm font-medium text-accent">
                                         {daysLeft > 0
                                             ? `Còn ${daysLeft} ngày nữa`
