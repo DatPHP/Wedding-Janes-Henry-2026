@@ -116,7 +116,7 @@ export default function EventInfo() {
                                     <MapPin size={15} className="text-accent mt-0.5 flex-shrink-0" />
                                     <div>
                                         <p className="font-medium text-foreground">Tại Tư Gia Nhà Trai</p>
-                                        <p className="text-sm">5/C Nguyễn Văn Tiết, P. Lai Thiêu, TP. Hồ Chí Minh</p>
+                                        <p className="text-sm">51 C Nguyễn Văn Tiết, P. Lái Thiêu, TP. Hồ Chí Minh</p>
                                     </div>
                                 </div>
                             </div>
