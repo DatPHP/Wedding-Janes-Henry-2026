@@ -9,8 +9,8 @@ export default function BackgroundMusic() {
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
     useEffect(() => {
-        // Updated to leduong.mp3 as requested
-        audioRef.current = new Audio("/musics/leduong.mp3");
+        // Nhạc nền: Westlife - Beautiful in White
+        audioRef.current = new Audio("/musics/westlife_beautiful_in_white.mp3");
         audioRef.current.loop = true;
         audioRef.current.volume = 0.5;
 
