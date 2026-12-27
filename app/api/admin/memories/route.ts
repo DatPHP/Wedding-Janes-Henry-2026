@@ -8,7 +8,9 @@ import { cookies } from "next/headers";
 async function isAuthorized(): Promise<boolean> {
     const cookieStore = await cookies();
     const session = cookieStore.get("admin_session");
-    return session?.value === "henry-janes-06122026";
+    const expected = process.env.ADMIN_SECRET;
+    // Thiếu ADMIN_SECRET thì luôn từ chối
+    return !!expected && session?.value === expected;
 }
 
 // ─── POST: Issue client-upload token (file goes browser → Blob directly) ─────
