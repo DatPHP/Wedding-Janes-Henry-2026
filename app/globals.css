@@ -22,9 +22,11 @@ html {
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-light: var(--accent-light);
+  --color-wine: #8E1B3A;
   --font-sans: var(--font-inter), sans-serif;
   --font-serif: var(--font-playfair), serif;
   --font-script: var(--font-great-vibes), cursive;
+  --font-display: var(--font-cormorant), var(--font-playfair), serif;
 
   /* ── Custom animations ── */
   --animate-wish-enter: wishEnter 0.4s ease-out forwards;
