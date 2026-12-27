@@ -17,9 +17,11 @@ import {
     Star,
     X,
     UserCircle2,
+    Camera,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { upload } from "@vercel/blob/client";
+import MomentsTab from "@/components/admin/MomentsTab";
 
 type WeddingForm = {
     id: string;
@@ -55,7 +57,7 @@ type Avatar = {
     created_at: string;
 };
 
-type Tab = "guests" | "memories" | "backgrounds" | "avatars";
+type Tab = "guests" | "memories" | "moments" | "backgrounds" | "avatars";
 
 export default function AdminPage() {
     const router = useRouter();
@@ -507,6 +509,7 @@ export default function AdminPage() {
     const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
         { id: "guests",      label: "Khách mời",  icon: <Users className="w-4 h-4" /> },
         { id: "memories",    label: "Ký ức",       icon: <ImageIcon className="w-4 h-4" /> },
+        { id: "moments",     label: "Khoảnh khắc cưới", icon: <Camera className="w-4 h-4" /> },
         { id: "backgrounds", label: "Hình nền",    icon: <Layers className="w-4 h-4" /> },
         { id: "avatars",     label: "Avatar",      icon: <UserCircle2 className="w-4 h-4" /> },
     ];
@@ -531,12 +534,12 @@ export default function AdminPage() {
                 </header>
 
                 {/* Tabs */}
-                <div className="flex space-x-1 bg-white p-1 rounded-xl shadow-sm border border-neutral-100 w-fit">
+                <div className="flex space-x-1 bg-white p-1 rounded-xl shadow-sm border border-neutral-100 w-fit max-w-full overflow-x-auto">
                     {tabs.map((tab) => (
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id)}
-                            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                            className={`flex shrink-0 items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
                                 activeTab === tab.id
                                     ? "bg-stone-900 text-white shadow"
                                     : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50"
@@ -691,6 +694,9 @@ export default function AdminPage() {
                             )}
                         </div>
                     )}
+
+                    {/* ── MOMENTS TAB (luôn mount để không mất tiến trình khi đổi tab) ── */}
+                    <div hidden={activeTab !== "moments"}><MomentsTab /></div>
 
                     {/* ── BACKGROUNDS TAB ── */}
                     {activeTab === "backgrounds" && (
