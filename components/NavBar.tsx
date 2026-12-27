@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useMoments } from "@/lib/useMoments";
 
 const navLinks = [
   { label: "Lời Ngỏ", href: "#greeting" },
   { label: "Đếm Ngược", href: "#countdown" },
   { label: "Kỷ Niệm", href: "#memories" },
+  { label: "Khoảnh Khắc Cưới", href: "#moments" },
   { label: "Chuyện Tình Yêu", href: "#story" },
   { label: "Gửi Lời Chúc", href: "#wishes" },
   { label: "Sự Kiện Lễ Cưới", href: "#event" },
@@ -16,6 +18,8 @@ export default function NavBar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("");
+  const hasMoments = useMoments().length > 0;
+  const visibleLinks = navLinks.filter((l) => l.href !== "#moments" || hasMoments);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -70,15 +74,15 @@ export default function NavBar() {
           </a>
 
           {/* Desktop links */}
-          <ul className="hidden md:flex items-center gap-1">
-            {navLinks.map((link) => {
+          <ul className="hidden lg:flex items-center gap-1">
+            {visibleLinks.map((link) => {
               const isActive = activeSection === link.href.replace("#", "");
               return (
                 <li key={link.href}>
                   <a
                     href={link.href}
                     onClick={(e) => scrollTo(e, link.href)}
-                    className={`relative px-3 py-2 text-sm font-medium rounded-full transition-all duration-200 group
+                    className={`relative px-1.5 xl:px-3 py-2 text-[13px] xl:text-sm whitespace-nowrap font-medium rounded-full transition-all duration-200 group
                       ${isActive
                         ? "text-accent bg-accent/8"
                         : "text-black/70 hover:text-accent hover:bg-accent/5"
@@ -97,7 +101,7 @@ export default function NavBar() {
 
           {/* Mobile hamburger */}
           <button
-            className="md:hidden flex flex-col gap-[5px] justify-center items-center w-10 h-10 rounded-full hover:bg-accent/10 transition-colors"
+            className="lg:hidden flex flex-col gap-[5px] justify-center items-center w-10 h-10 rounded-full hover:bg-accent/10 transition-colors"
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Toggle menu"
             aria-expanded={menuOpen}
@@ -116,12 +120,12 @@ export default function NavBar() {
 
         {/* Mobile dropdown */}
         <div
-          className={`md:hidden overflow-hidden transition-all duration-400 ease-in-out ${
-            menuOpen ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
+          className={`lg:hidden overflow-hidden transition-all duration-400 ease-in-out ${
+            menuOpen ? "max-h-[560px] opacity-100" : "max-h-0 opacity-0"
           }`}
         >
           <ul className="bg-white/95 backdrop-blur-md border-t border-accent/10 px-4 py-3 flex flex-col gap-1">
-            {navLinks.map((link) => {
+            {visibleLinks.map((link) => {
               const isActive = activeSection === link.href.replace("#", "");
               return (
                 <li key={link.href}>
