@@ -2,11 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { Camera, Loader2, Trash2, UploadCloud } from "lucide-react";
+import { Camera, CopyX, Loader2, Trash2, UploadCloud } from "lucide-react";
 import { toast } from "react-toastify";
 import { upload } from "@vercel/blob/client";
 import { compressImage } from "@/lib/compressImage";
-import { type AdminMoment, MOMENTS_PREFIX, MOMENT_MAX_EDGE, MOMENT_TARGET_BYTES } from "@/lib/moments";
+import {
+    type AdminMoment,
+    type RemovedDuplicates,
+    MOMENTS_PREFIX,
+    MOMENT_MAX_EDGE,
+    MOMENT_TARGET_BYTES,
+} from "@/lib/moments";
 
 const API = "/api/admin/moments";
 
@@ -43,12 +49,22 @@ async function uploadMoment(file: File): Promise<number> {
     return blob.size;
 }
 
+/** Xóa các bản sao giống hệt khỏi album và Blob */
+async function removeDuplicates(): Promise<RemovedDuplicates> {
+    const res = await fetch(`${API}/duplicates`, { method: "POST" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+}
+
 export default function MomentsTab() {
     const [moments, setMoments] = useState<AdminMoment[]>([]);
     const [loading, setLoading] = useState(true);
     const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
     const [failures, setFailures] = useState<string[]>([]);
     const [deletingId, setDeletingId] = useState<number | null>(null);
+    const [filtering, setFiltering] = useState(false);
+    const [removed, setRemoved] = useState<RemovedDuplicates | null>(null);
+    const busy = progress !== null || filtering;
 
     const refresh = useCallback(
         () =>
@@ -65,6 +81,26 @@ export default function MomentsTab() {
     useEffect(() => {
         refresh();
     }, [refresh]);
+
+    const filterDuplicates = async ({ silentWhenNone = false } = {}) => {
+        setFiltering(true);
+        setRemoved(null);
+        try {
+            const result = await removeDuplicates();
+            if (result.files > 0) {
+                setRemoved(result);
+                if (!result.blobError) toast.success(`Đã xóa ${result.files} file trùng.`);
+            } else if (!silentWhenNone) {
+                toast.info("Album không có ảnh trùng.");
+            }
+        } catch (error) {
+            console.error("Failed to remove duplicates", error);
+            toast.error("Không lọc được ảnh trùng.");
+        } finally {
+            await refresh();
+            setFiltering(false);
+        }
+    };
 
     const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const input = e.target;
@@ -98,7 +134,8 @@ export default function MomentsTab() {
         setFailures(failed);
         setProgress(null);
         input.value = "";
-        await refresh();
+        // Ảnh vừa tải mà đã có sẵn trong album thì tự xóa bản mới
+        await filterDuplicates({ silentWhenNone: true });
     };
 
     const handleDelete = async (id: number) => {
@@ -129,33 +166,69 @@ export default function MomentsTab() {
                         Khoảnh khắc đám cưới{moments.length > 0 && ` (${moments.length})`}
                     </h2>
                     <p className="text-sm text-neutral-500">
-                        Mục này hiện trên trang chính khi có ít nhất 1 ảnh. Ảnh nặng được tự động thu nhỏ trước khi tải lên.
+                        Mục này hiện trên trang chính khi có ít nhất 1 ảnh. Ảnh nặng được tự động thu nhỏ trước khi tải lên, ảnh
+                        trùng được tự động xóa.
                     </p>
                 </div>
-                <label
-                    className={`inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-stone-900 rounded-lg transition-colors shadow-sm whitespace-nowrap ${
-                        progress ? "opacity-70 cursor-wait" : "hover:bg-stone-800 cursor-pointer"
-                    }`}
-                >
-                    {progress ? (
-                        <>
-                            <Loader2 className="w-4 h-4 animate-spin" /> Đang tải {progress.current}/{progress.total}...
-                        </>
-                    ) : (
-                        <>
-                            <UploadCloud className="w-4 h-4" /> Tải ảnh lên
-                        </>
-                    )}
-                    <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        className="hidden"
-                        onChange={handleUpload}
-                        disabled={progress !== null}
-                    />
-                </label>
+                <div className="flex flex-wrap sm:flex-nowrap sm:shrink-0 gap-3">
+                    <button
+                        type="button"
+                        onClick={() => filterDuplicates()}
+                        disabled={busy || moments.length < 2}
+                        title="Xóa các bản sao giống hệt nhau, giữ lại ảnh tải lên trước"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-neutral-700 bg-neutral-100 hover:bg-neutral-200 rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        {filtering ? (
+                            <>
+                                <Loader2 className="w-4 h-4 animate-spin" /> Đang lọc...
+                            </>
+                        ) : (
+                            <>
+                                <CopyX className="w-4 h-4" /> Lọc ảnh trùng
+                            </>
+                        )}
+                    </button>
+                    <label
+                        className={`inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-stone-900 rounded-lg transition-colors shadow-sm whitespace-nowrap ${
+                            busy ? "opacity-70 cursor-wait" : "hover:bg-stone-800 cursor-pointer"
+                        }`}
+                    >
+                        {progress ? (
+                            <>
+                                <Loader2 className="w-4 h-4 animate-spin" /> Đang tải {progress.current}/{progress.total}...
+                            </>
+                        ) : (
+                            <>
+                                <UploadCloud className="w-4 h-4" /> Tải ảnh lên
+                            </>
+                        )}
+                        <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            className="hidden"
+                            onChange={handleUpload}
+                            disabled={busy}
+                        />
+                    </label>
+                </div>
             </div>
+
+            {removed && (
+                <div role="status" className="mb-6 p-4 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl">
+                    <p className="font-medium">
+                        {removed.blobError
+                            ? `Đã bỏ ${removed.names.length} ảnh trùng khỏi album.`
+                            : `Đã xóa ${removed.files} file trùng, giải phóng ${formatSize(removed.bytes)}.`}
+                    </p>
+                    {removed.names.length > 0 && (
+                        <p className="mt-1 break-words">Bỏ khỏi album: {removed.names.join(", ")}. Mỗi ảnh vẫn còn 1 bản.</p>
+                    )}
+                    {removed.blobError && (
+                        <p className="mt-1 text-red-700">Chưa xóa được file trên Blob, hãy bấm &quot;Lọc ảnh trùng&quot; lại sau.</p>
+                    )}
+                </div>
+            )}
 
             {failures.length > 0 && (
                 <div role="alert" className="mb-6 p-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl">

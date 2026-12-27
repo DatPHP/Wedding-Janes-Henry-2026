@@ -13,6 +13,17 @@ export interface AdminMoment extends Moment {
     created_at: string;
 }
 
+/** Kết quả lọc ảnh trùng */
+export interface RemovedDuplicates {
+    /** Tên các ảnh đã bỏ khỏi album */
+    names: string[];
+    /** Số file và dung lượng đã xóa trên Blob (gồm cả file thừa không nằm trong album) */
+    files: number;
+    bytes: number;
+    /** Đã bỏ khỏi album nhưng chưa xóa được file trên Blob */
+    blobError: boolean;
+}
+
 /** Thư mục trên Vercel Blob */
 export const MOMENTS_PREFIX = "moments/";
 
